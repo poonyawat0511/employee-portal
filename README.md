@@ -10,9 +10,7 @@ info, profile photo, skills, and a change history. Take-home for Humanica (Full 
 
 ## Screenshots
 
-| Profile | History |
-|---|---|
-| ![Profile](docs/screenshots/profile.png) | ![History](docs/screenshots/history.png) |
+<!-- add docs/screenshots/profile.png and history.png -->
 
 ## Run locally
 
@@ -110,7 +108,7 @@ make lint        # go vet, golangci-lint, eslint, tsc
 Backend tests run against a real Postgres (`TEST_DATABASE_URL`, e.g.
 `postgres://portal:portal@localhost:5432/portal_test?sslmode=disable`; compose creates the
 `portal_test` database). They share one database, hence `-p 1`. Covered: validation, history
-writing and atomicity, photo rules, skills sync, login, and the read-only-name guarantee.
+writing, rollback when saving a photo fails, photo rules, skills sync, login, and the read-only-name guarantee.
 
 ## CI/CD
 
@@ -139,7 +137,7 @@ One-time setup, in order.
    - `DATABASE_URL` = Neon string (with `sslmode=require`)
    - `JWT_SECRET` = long random string (`openssl rand -hex 32`)
    - `COOKIE_SECURE` = `true`
-   - `CORS_ORIGIN` = your Vercel URL, e.g. `https://employee-portal.vercel.app` (no trailing slash; set after step 4, then redeploy)
+   - `CORS_ORIGIN` = optional in production: the browser only talks to Vercel (rewrite proxy), so CORS never applies. Keep it for local/direct access; if set, use your Vercel URL without a trailing slash
    - `HISTORY_DAYS` = `7` (optional; `SKILLS_FILE` and `PORT` are preset in the image)
 5. Create the service. Then Settings, Deploy Hook, copy the URL.
 
@@ -147,7 +145,7 @@ One-time setup, in order.
 1. Add New, Project, import the repo.
 2. Root Directory: `frontend`. Framework: Next.js (auto-detected).
 3. Environment variable: `BACKEND_URL` = Render URL, e.g. `https://employee-portal-api.onrender.com` (no trailing slash, no `/api`).
-4. Deploy. Copy the production URL into Render's `CORS_ORIGIN` and redeploy it.
+4. Deploy. (Optionally copy the production URL into Render's `CORS_ORIGIN`.)
 
 **5. GitHub secret.** Repo, Settings, Secrets and variables, Actions, New repository secret:
 `RENDER_DEPLOY_HOOK` = the Render deploy hook URL.
@@ -155,6 +153,10 @@ One-time setup, in order.
 **6. Verify.** Push to `main`; both workflows should go green and the backend job triggers a
 Render deploy. Open the Vercel URL and run the walkthrough below. (Render free tier sleeps when
 idle: the first request can take ~30-60 s.)
+
+Tips:
+- Before a demo, wake the backend by opening `<render-url>/api/health`.
+- Vercel deploys do not wait for GitHub CI unless "wait for checks" is enabled for the project.
 
 ## Live demo walkthrough
 
@@ -165,6 +167,13 @@ idle: the first request can take ~30-60 s.)
 - [ ] Choose skills from the list and save
 - [ ] Open History: see each change as old to new, grouped by day
 - [ ] Log out; confirm `/profile` redirects to `/login`
+
+## Known limitations
+
+- The photo cache-buster uses `updated_at` (seconds), so two changes within one second share a URL.
+- Re-uploading the same photo still records a history row.
+- Any logged-in employee can fetch any employee's photo by id.
+- No rate limiting on login.
 
 ## Future work
 
