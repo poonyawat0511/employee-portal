@@ -6,6 +6,7 @@ backend/tmp/
 node_modules/
 .next/
 out/
+bun.lock
 # env
 .env
 .env.local

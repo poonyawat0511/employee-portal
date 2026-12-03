@@ -18,6 +18,10 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
+      color: {
+        default: "",
+        nothing: "",
+      },
       size: {
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
@@ -32,8 +36,40 @@ const buttonVariants = cva(
         "icon-lg": "size-9",
       },
     },
+    compoundVariants: [
+      {
+        variant: "default",
+        color: "nothing",
+        className:
+          "bg-[#FF4D00] text-white hover:bg-[#FF4D00]/90 focus-visible:ring-[#FF4D00]/40",
+      },
+      {
+        variant: "outline",
+        color: "nothing",
+        className:
+          "border-[#FF4D00]/50 text-[#FF4D00] hover:bg-[#FF4D00]/10 hover:text-[#FF4D00] focus-visible:ring-[#FF4D00]/40",
+      },
+      {
+        variant: "secondary",
+        color: "nothing",
+        className:
+          "bg-[#FF4D00]/12 text-[#FF4D00] hover:bg-[#FF4D00]/20 dark:bg-[#FF4D00]/20 dark:hover:bg-[#FF4D00]/30",
+      },
+      {
+        variant: "ghost",
+        color: "nothing",
+        className:
+          "text-[#FF4D00] hover:bg-[#FF4D00]/10 hover:text-[#FF4D00]",
+      },
+      {
+        variant: "link",
+        color: "nothing",
+        className: "text-[#FF4D00]",
+      },
+    ],
     defaultVariants: {
       variant: "default",
+      color: "default",
       size: "default",
     },
   }
@@ -42,13 +78,14 @@ const buttonVariants = cva(
 function Button({
   className,
   variant = "default",
+  color = "default",
   size = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, color, size, className }))}
       {...props}
     />
   )

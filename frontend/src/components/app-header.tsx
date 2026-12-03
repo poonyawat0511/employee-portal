@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +9,7 @@ import { History, LogOut, User } from "lucide-react";
 import { logout } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 const links = [
   { href: "/profile", label: "Profile", icon: User },
@@ -18,8 +20,11 @@ export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const onLogout = async () => {
+    setLoggingOut(true);
     try {
       await logout();
     } finally {
@@ -50,11 +55,21 @@ export function AppHeader() {
             </Link>
           ))}
         </nav>
-        <Button variant="ghost" size="sm" onClick={onLogout}>
+        <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
           <LogOut />
           Log out
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Log out?"
+        description="You will need to sign in again to view or edit your profile."
+        confirmLabel="Log out"
+        pendingLabel="Logging out..."
+        pending={loggingOut}
+        onConfirm={onLogout}
+      />
     </header>
   );
 }

@@ -11,6 +11,7 @@ import type { Profile } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ChangePreview, ConfirmDialog } from "@/components/confirm-dialog";
 
 type Field = "phone" | "email" | "address";
 
@@ -37,15 +38,19 @@ export function ContactField({ field, label, value, icon, multiline }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  // Validated value waiting for the user to confirm; null when no dialog is open.
+  const [pendingValue, setPendingValue] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: (v: string) => updateContact(field, v),
     onSuccess: (profile: Profile) => {
       queryClient.setQueryData(["me"], profile);
       toast.success(`${label} updated`);
+      setPendingValue(null);
       setEditing(false);
     },
     onError: (err) => {
+      setPendingValue(null);
       if (err instanceof ApiError) {
         if (err.status === 401) return;
         if (err.code === "validation_error") return setError(err.message);
@@ -64,7 +69,8 @@ export function ContactField({ field, label, value, icon, multiline }: Props) {
     const parsed = schemas[field].safeParse(draft);
     if (!parsed.success) return setError(parsed.error.issues[0].message);
     setError(null);
-    mutation.mutate(parsed.data);
+    if (parsed.data === value) return setEditing(false);
+    setPendingValue(parsed.data);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -105,18 +111,19 @@ export function ContactField({ field, label, value, icon, multiline }: Props) {
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex gap-2 pt-1">
-              <Button size="sm" onClick={save} disabled={mutation.isPending}>
-                <Check />
-                {mutation.isPending ? "Saving..." : "Save"}
-              </Button>
               <Button
                 size="sm"
                 variant="ghost"
+                color="nothing"
                 onClick={() => setEditing(false)}
                 disabled={mutation.isPending}
               >
                 <X />
                 Cancel
+              </Button>
+              <Button size="sm" onClick={save} disabled={mutation.isPending}>
+                <Check />
+                {mutation.isPending ? "Saving..." : "Save"}
               </Button>
             </div>
           </>
@@ -136,6 +143,17 @@ export function ContactField({ field, label, value, icon, multiline }: Props) {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={pendingValue !== null}
+        onOpenChange={(open) => !open && setPendingValue(null)}
+        title={`Update ${label.toLowerCase()}?`}
+        description="This change is saved to your profile and recorded in your change history."
+        confirmLabel="Save change"
+        pending={mutation.isPending}
+        onConfirm={() => pendingValue !== null && mutation.mutate(pendingValue)}
+      >
+        <ChangePreview before={value} after={pendingValue ?? ""} />
+      </ConfirmDialog>
     </div>
   );
 }

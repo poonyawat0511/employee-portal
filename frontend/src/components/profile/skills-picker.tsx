@@ -19,10 +19,12 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 export function SkillsPicker({ selected }: { selected: Skill[] }) {
   const queryClient = useQueryClient();
   const [ids, setIds] = useState<number[]>(selected.map((s) => s.id));
+  const [confirming, setConfirming] = useState(false);
   const { data: all = [] } = useQuery({ queryKey: ["skills"], queryFn: getSkills });
 
   const savedIds = selected.map((s) => s.id);
@@ -36,8 +38,10 @@ export function SkillsPicker({ selected }: { selected: Skill[] }) {
         old ? { ...old, skills } : old,
       );
       toast.success("Skills updated");
+      setConfirming(false);
     },
     onError: (err) => {
+      setConfirming(false);
       if (err instanceof ApiError && err.status === 401) return;
       toast.error(err.message || "Could not save skills");
     },
@@ -53,6 +57,8 @@ export function SkillsPicker({ selected }: { selected: Skill[] }) {
   const chosen = ids
     .flatMap((id) => known.get(id) ?? [])
     .sort((a, b) => a.name.localeCompare(b.name));
+  const added = chosen.filter((s) => !savedIds.includes(s.id));
+  const removed = selected.filter((s) => !ids.includes(s.id));
 
   return (
     <div className="space-y-4">
@@ -98,10 +104,50 @@ export function SkillsPicker({ selected }: { selected: Skill[] }) {
         <Button
           size="sm"
           disabled={!changed || mutation.isPending}
-          onClick={() => mutation.mutate()}
+          onClick={() => setConfirming(true)}
         >
           {mutation.isPending ? "Saving..." : "Save skills"}
         </Button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Update skills?"
+        description="Your skills list is replaced with the selection below."
+        confirmLabel="Save skills"
+        pending={mutation.isPending}
+        onConfirm={() => mutation.mutate()}
+      >
+        <div className="space-y-3 text-sm">
+          <SkillDiff label="Adding" skills={added} variant="default" />
+          <SkillDiff label="Removing" skills={removed} variant="outline" strike />
+        </div>
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+function SkillDiff({
+  label,
+  skills,
+  variant,
+  strike,
+}: {
+  label: string;
+  skills: Skill[];
+  variant: "default" | "outline";
+  strike?: boolean;
+}) {
+  if (skills.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {skills.map((s) => (
+          <Badge key={s.id} variant={variant} className={cn(strike && "line-through")}>
+            {s.name}
+          </Badge>
+        ))}
       </div>
     </div>
   );
