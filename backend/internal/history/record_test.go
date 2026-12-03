@@ -18,7 +18,7 @@ func TestRecord(t *testing.T) {
 
 	tx, err := pool.Begin(ctx)
 	require.NoError(t, err)
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	require.NoError(t, history.Record(ctx, tx, id, "phone", "0812345678", "0999999999"))
 	require.NoError(t, history.Record(ctx, tx, id, "photo", nil, "changed"))
 	require.NoError(t, tx.Commit(ctx))

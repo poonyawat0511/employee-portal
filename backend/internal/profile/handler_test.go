@@ -40,7 +40,7 @@ func TestHandler_GetMe_ReturnsNames(t *testing.T) {
 		t.Fatalf("%v %v", err, resp)
 	}
 	var m map[string]any
-	json.NewDecoder(resp.Body).Decode(&m)
+	_ = json.NewDecoder(resp.Body).Decode(&m)
 	if m["firstName"] == "" || m["firstName"] == nil || m["lastName"] == nil || m["code"] != "EMP001" {
 		t.Fatalf("body %v", m)
 	}
@@ -69,7 +69,7 @@ func TestHandler_UpdateContact(t *testing.T) {
 	}
 	r := put("email", `{"value":"bad"}`)
 	var e struct{ Error struct{ Code string } }
-	json.NewDecoder(r.Body).Decode(&e)
+	_ = json.NewDecoder(r.Body).Decode(&e)
 	if r.StatusCode != 400 || e.Error.Code != "validation_error" {
 		t.Fatalf("status %d code %q", r.StatusCode, e.Error.Code)
 	}

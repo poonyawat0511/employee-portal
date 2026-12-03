@@ -56,7 +56,7 @@ func (h *Handler) UpdatePhoto(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	// Read one byte past the limit so the service can reject oversize files.
 	data, err := io.ReadAll(io.LimitReader(f, MaxPhotoSize+1))
 	if err != nil {

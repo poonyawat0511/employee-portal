@@ -42,7 +42,7 @@ func TestUpdatePhoto_PNG_Saved(t *testing.T) {
 		t.Fatalf("load: %v %q", err, mime)
 	}
 	var oldV, newV string
-	pool.QueryRow(ctx, `SELECT old_value::text, new_value::text FROM profile_changes WHERE employee_id=$1 AND field='photo'`, id).Scan(&oldV, &newV)
+	_ = pool.QueryRow(ctx, `SELECT old_value::text, new_value::text FROM profile_changes WHERE employee_id=$1 AND field='photo'`, id).Scan(&oldV, &newV)
 	if oldV != `{"updated": false}` || newV != `{"updated": true}` {
 		t.Fatalf("history %s -> %s", oldV, newV)
 	}
@@ -51,7 +51,7 @@ func TestUpdatePhoto_PNG_Saved(t *testing.T) {
 	if _, err := svc.UpdatePhoto(ctx, id, data); err != nil {
 		t.Fatal(err)
 	}
-	pool.QueryRow(ctx, `SELECT old_value::text FROM profile_changes WHERE employee_id=$1 AND field='photo' ORDER BY id DESC LIMIT 1`, id).Scan(&oldV)
+	_ = pool.QueryRow(ctx, `SELECT old_value::text FROM profile_changes WHERE employee_id=$1 AND field='photo' ORDER BY id DESC LIMIT 1`, id).Scan(&oldV)
 	if oldV != `{"updated": true}` {
 		t.Fatalf("second old %s", oldV)
 	}
@@ -130,8 +130,8 @@ func upload(t *testing.T, app interface {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 	fw, _ := w.CreateFormFile("photo", "evil.png") // filename/type must be ignored
-	fw.Write(data)
-	w.Close()
+	_, _ = fw.Write(data)
+	_ = w.Close()
 	req := httptest.NewRequest("PUT", "/api/me/photo", &buf)
 	req.Header.Set("Content-Type", w.FormDataContentType())
 	req.AddCookie(ck)
@@ -159,7 +159,7 @@ func TestHandler_Photo_UploadAndServe(t *testing.T) {
 	req.AddCookie(ck)
 	resp, _ := app.Test(req)
 	body := new(bytes.Buffer)
-	body.ReadFrom(resp.Body)
+	_, _ = body.ReadFrom(resp.Body)
 	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "image/png" ||
 		resp.Header.Get("Cache-Control") != "private, max-age=86400" ||
 		resp.Header.Get("X-Content-Type-Options") != "nosniff" || !bytes.Equal(body.Bytes(), data) {

@@ -61,12 +61,12 @@ func historyRows(t *testing.T, pool *pgxpool.Pool, id string) (n int, oldV, newV
 func TestLoadFile(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "s.yaml")
-	os.WriteFile(p, []byte("skills: [' Go ', React, Go, '']\n"), 0o644)
+	_ = os.WriteFile(p, []byte("skills: [' Go ', React, Go, '']\n"), 0o644)
 	got, err := LoadFile(p)
 	if err != nil || !reflect.DeepEqual(got, []string{"Go", "React"}) {
 		t.Fatalf("got %v, %v", got, err)
 	}
-	os.WriteFile(p, []byte("skills: []\n"), 0o644)
+	_ = os.WriteFile(p, []byte("skills: []\n"), 0o644)
 	if _, err := LoadFile(p); err == nil {
 		t.Fatal("want error on empty")
 	}
@@ -75,7 +75,7 @@ func TestLoadFile(t *testing.T) {
 func TestSync_DeactivatesRemoved(t *testing.T) {
 	_, repo, pool, _ := setup(t)
 	ctx := context.Background()
-	t.Cleanup(func() { Sync(ctx, pool, testutil.DefaultSkills) })
+	t.Cleanup(func() { _ = Sync(ctx, pool, testutil.DefaultSkills) })
 
 	if err := Sync(ctx, pool, []string{"Go", "React"}); err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ func TestSetSkills_WritesHistoryWithNames(t *testing.T) {
 func TestSetSkills_InactiveID_Rejected(t *testing.T) {
 	svc, repo, pool, id := setup(t)
 	ctx := context.Background()
-	t.Cleanup(func() { Sync(ctx, pool, testutil.DefaultSkills) })
+	t.Cleanup(func() { _ = Sync(ctx, pool, testutil.DefaultSkills) })
 	ids := idsOf(t, repo, "React")
 	if err := Sync(ctx, pool, []string{"Go"}); err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestSetSkills_DuplicateIDs_Deduped(t *testing.T) {
 func TestSetSkills_Empty_Clears(t *testing.T) {
 	svc, repo, pool, id := setup(t)
 	ctx := context.Background()
-	svc.SetEmployeeSkills(ctx, id, idsOf(t, repo, "Go"))
+	_, _ = svc.SetEmployeeSkills(ctx, id, idsOf(t, repo, "Go"))
 	got, err := svc.SetEmployeeSkills(ctx, id, []int{})
 	if err != nil || got == nil || len(got) != 0 {
 		t.Fatalf("got %#v, %v", got, err)
@@ -163,7 +163,7 @@ func TestSetSkills_Unchanged_NoHistory(t *testing.T) {
 	svc, repo, pool, id := setup(t)
 	ctx := context.Background()
 	ids := idsOf(t, repo, "Go", "React")
-	svc.SetEmployeeSkills(ctx, id, ids)
+	_, _ = svc.SetEmployeeSkills(ctx, id, ids)
 	if _, err := svc.SetEmployeeSkills(ctx, id, []int{ids[1], ids[0]}); err != nil {
 		t.Fatal(err)
 	}

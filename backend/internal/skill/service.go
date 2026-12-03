@@ -50,7 +50,7 @@ func (s *Service) SetEmployeeSkills(ctx context.Context, employeeID string, ids 
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	// Lock the employee row so concurrent PUTs serialize.
 	var lockedID string

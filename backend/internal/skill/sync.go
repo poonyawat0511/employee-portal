@@ -45,7 +45,7 @@ func Sync(ctx context.Context, pool *pgxpool.Pool, names []string) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `UPDATE skills SET active = false WHERE NOT (name = ANY($1))`, names); err != nil {
 		return err
 	}
