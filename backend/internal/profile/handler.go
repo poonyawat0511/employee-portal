@@ -2,6 +2,7 @@ package profile
 
 import (
 	"io"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/poonyawat0511/employee-portal/backend/internal/auth"
@@ -9,11 +10,17 @@ import (
 )
 
 // Deps are the handler's dependencies.
-type Deps struct{ Service *Service }
+type Deps struct {
+	Service     *Service
+	HistoryDays int
+}
 
-type Handler struct{ svc *Service }
+type Handler struct {
+	svc         *Service
+	historyDays int
+}
 
-func NewHandler(d Deps) *Handler { return &Handler{svc: d.Service} }
+func NewHandler(d Deps) *Handler { return &Handler{svc: d.Service, historyDays: d.HistoryDays} }
 
 // Get handles GET /api/me.
 func (h *Handler) Get(c *fiber.Ctx) error {
@@ -70,5 +77,16 @@ func (h *Handler) GetPhoto(c *fiber.Ctx) error {
 	}
 	c.Set("Content-Type", mime)
 	c.Set("Cache-Control", "private, max-age=86400")
+	c.Set("X-Content-Type-Options", "nosniff")
 	return c.Send(data)
+}
+
+// History handles GET /api/me/history: own changes within the display window, newest first.
+func (h *Handler) History(c *fiber.Ctx) error {
+	since := time.Now().Add(-time.Duration(h.historyDays) * 24 * time.Hour)
+	items, err := h.svc.repo.History(c.Context(), auth.EmployeeID(c), since)
+	if err != nil {
+		return httpx.FromAppErr(c, err)
+	}
+	return c.JSON(fiber.Map{"days": h.historyDays, "items": items})
 }

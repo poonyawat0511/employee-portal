@@ -161,7 +161,8 @@ func TestHandler_Photo_UploadAndServe(t *testing.T) {
 	body := new(bytes.Buffer)
 	body.ReadFrom(resp.Body)
 	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "image/png" ||
-		resp.Header.Get("Cache-Control") != "private, max-age=86400" || !bytes.Equal(body.Bytes(), data) {
+		resp.Header.Get("Cache-Control") != "private, max-age=86400" ||
+		resp.Header.Get("X-Content-Type-Options") != "nosniff" || !bytes.Equal(body.Bytes(), data) {
 		t.Fatalf("serve %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"), resp.Header.Get("Cache-Control"))
 	}
 }

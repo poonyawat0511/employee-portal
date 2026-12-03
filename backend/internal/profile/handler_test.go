@@ -15,13 +15,18 @@ import (
 
 func newApp(t *testing.T) (*fiber.App, *http.Cookie) {
 	svc, _, id := setup(t)
-	h := NewHandler(Deps{Service: svc})
+	return newAppFor(t, svc, id)
+}
+
+func newAppFor(t *testing.T, svc *Service, id string) (*fiber.App, *http.Cookie) {
+	h := NewHandler(Deps{Service: svc, HistoryDays: 7})
 	app := fiber.New(fiber.Config{ErrorHandler: httpx.ErrorHandler})
 	api := app.Group("/api", auth.Middleware("secret"))
 	api.Get("/me", h.Get)
 	api.Put("/me/contact/:field", h.UpdateContact)
 	api.Put("/me/photo", h.UpdatePhoto)
 	api.Get("/employees/:id/photo", h.GetPhoto)
+	api.Get("/me/history", h.History)
 	tok, _ := auth.Issue("secret", id, time.Hour)
 	return app, &http.Cookie{Name: "token", Value: tok}
 }
