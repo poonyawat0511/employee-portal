@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/poonyawat0511/employee-portal/backend/internal/apperr"
 )
@@ -181,5 +182,28 @@ func TestHandler_Photo_ErrorCodes(t *testing.T) {
 	req.AddCookie(ck)
 	if r, _ := app.Test(req); r.StatusCode != 400 {
 		t.Fatalf("missing %d", r.StatusCode)
+	}
+}
+
+// failingStore always fails on Save, after UpdatePhoto has started its transaction.
+type failingStore struct{ PhotoStore }
+
+func (failingStore) Save(context.Context, pgx.Tx, string, []byte, string) error {
+	return errors.New("disk full")
+}
+
+// If saving the photo fails, nothing else from the transaction may remain.
+func TestUpdatePhoto_SaveFails_RollsBack(t *testing.T) {
+	svc, pool, id := setup(t)
+	svc.photos = failingStore{svc.photos}
+
+	if _, err := svc.UpdatePhoto(context.Background(), id, pngHeader); err == nil {
+		t.Fatal("want error from failing store")
+	}
+	if n := countHistory(t, pool, id); n != 0 {
+		t.Fatalf("history rows = %d, want 0", n)
+	}
+	if has, _ := photoState(t, pool, id); has {
+		t.Fatal("photo should still be NULL")
 	}
 }

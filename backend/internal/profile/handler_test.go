@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -75,6 +76,29 @@ func TestHandler_UpdateContact(t *testing.T) {
 	}
 	if r := put("email", `not json`); r.StatusCode != 400 {
 		t.Fatalf("bad json status %d", r.StatusCode)
+	}
+}
+
+func TestHandler_UpdateContact_NameFieldRejected(t *testing.T) {
+	svc, _, id := setup(t)
+	app, ck := newAppFor(t, svc, id)
+	before, _ := svc.Get(context.Background(), id)
+
+	req := httptest.NewRequest("PUT", "/api/me/contact/first_name", strings.NewReader(`{"value":"Hacker"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(ck)
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e struct{ Error struct{ Code string } }
+	_ = json.NewDecoder(resp.Body).Decode(&e)
+	if resp.StatusCode != 400 || e.Error.Code != "validation_error" {
+		t.Fatalf("status %d code %q", resp.StatusCode, e.Error.Code)
+	}
+	after, _ := svc.Get(context.Background(), id)
+	if after.FirstName != before.FirstName {
+		t.Fatalf("first name changed %q -> %q", before.FirstName, after.FirstName)
 	}
 }
 
