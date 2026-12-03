@@ -12,6 +12,7 @@ import (
 	"github.com/poonyawat0511/employee-portal/backend/internal/config"
 	"github.com/poonyawat0511/employee-portal/backend/internal/db"
 	"github.com/poonyawat0511/employee-portal/backend/internal/httpx"
+	"github.com/poonyawat0511/employee-portal/backend/internal/profile"
 )
 
 func main() {
@@ -48,7 +49,12 @@ func main() {
 	authH := auth.NewHandler(pool, cfg)
 	api.Post("/auth/login", authH.Login)
 	api.Post("/auth/logout", authH.Logout)
-	// Protected routes (later tasks): api.Use(auth.Middleware(cfg.JWTSecret))
+
+	// Protected routes
+	protected := api.Group("", auth.Middleware(cfg.JWTSecret))
+	profileH := profile.NewHandler(profile.Deps{Service: profile.NewService(profile.NewRepository(pool))})
+	protected.Get("/me", profileH.Get)
+	protected.Put("/me/contact/:field", profileH.UpdateContact)
 
 	log.Fatal(app.Listen(":" + cfg.Port))
 }
