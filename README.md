@@ -106,6 +106,21 @@ Backend tests run against a real Postgres (`TEST_DATABASE_URL`, e.g.
 `portal_test` database). Compose publishes Postgres on host port 5433 to avoid clashing with a local Postgres on 5432. They share one database, hence `-p 1`. Covered: validation, history
 writing, rollback when saving a photo fails, photo rules, skills sync, login, and the read-only-name guarantee.
 
+### API smoke test (Postman / Newman)
+
+`docs/postman/` has a Postman collection (22 requests with assertions, happy paths and error
+cases) plus a local environment. Import both into Postman, set the working directory to
+`docs/postman` for the photo uploads, and run it top to bottom. Or from the CLI, with the
+backend running on :8080:
+
+```bash
+cd docs/postman
+npx newman run employee-portal.postman_collection.json \
+  -e employee-portal.local.postman_environment.json --working-dir .
+```
+
+It changes EMP001's demo data.
+
 ## CI/CD
 
 - `.github/workflows/backend.yml` (paths `backend/**`): `go vet`, `golangci-lint`,
