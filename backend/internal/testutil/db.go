@@ -23,6 +23,9 @@ const (
 	Emp3Address = "8 Beach Rd, Phuket 83100"
 )
 
+// DefaultSkills mirrors config/skills.yaml; NewDB resets the skills table to this list.
+var DefaultSkills = []string{"Go", "React", "Flutter", "CI/CD", "TypeScript", "PostgreSQL", "Docker", "Kubernetes"}
+
 // NewDB connects to TEST_DATABASE_URL, migrates, and resets mutable state to seed values.
 // Skips the test if TEST_DATABASE_URL is unset.
 func NewDB(t *testing.T) *pgxpool.Pool {
@@ -43,6 +46,16 @@ func NewDB(t *testing.T) *pgxpool.Pool {
 
 	if _, err := pool.Exec(ctx, `TRUNCATE profile_changes, employee_skills`); err != nil {
 		t.Fatalf("truncate: %v", err)
+	}
+	// Ensure the default skill catalog is present and active (tests that Sync may alter it).
+	if _, err := pool.Exec(ctx, `UPDATE skills SET active=false`); err != nil {
+		t.Fatalf("deactivate skills: %v", err)
+	}
+	for _, name := range DefaultSkills {
+		if _, err := pool.Exec(ctx,
+			`INSERT INTO skills (name, active) VALUES ($1, true) ON CONFLICT (name) DO UPDATE SET active=true`, name); err != nil {
+			t.Fatalf("seed skill %s: %v", name, err)
+		}
 	}
 	seed := []struct{ code, phone, email, addr string }{
 		{"EMP001", Emp1Phone, Emp1Email, Emp1Address},

@@ -24,11 +24,16 @@ type Profile struct {
 	Skills    []skill.Skill `json:"skills"`
 }
 
-type Repository struct{ pool *pgxpool.Pool }
+type Repository struct {
+	pool   *pgxpool.Pool
+	skills *skill.Repository
+}
 
-func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+func NewRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool, skills: skill.NewRepository(pool)}
+}
 
-// Get loads a profile. Skills are empty here; Task 4 populates them.
+// Get loads a profile. Includes the employee's skills.
 func (r *Repository) Get(ctx context.Context, id string) (Profile, error) {
 	p := Profile{Skills: []skill.Skill{}}
 	var hasPhoto bool
@@ -47,6 +52,9 @@ func (r *Repository) Get(ctx context.Context, id string) (Profile, error) {
 	if hasPhoto {
 		u := fmt.Sprintf("/api/employees/%s/photo?v=%d", p.ID, updatedUnix)
 		p.PhotoURL = &u
+	}
+	if p.Skills, err = r.skills.ForEmployee(ctx, r.pool, id); err != nil {
+		return Profile{}, err
 	}
 	return p, nil
 }

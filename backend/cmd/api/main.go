@@ -13,6 +13,7 @@ import (
 	"github.com/poonyawat0511/employee-portal/backend/internal/db"
 	"github.com/poonyawat0511/employee-portal/backend/internal/httpx"
 	"github.com/poonyawat0511/employee-portal/backend/internal/profile"
+	"github.com/poonyawat0511/employee-portal/backend/internal/skill"
 )
 
 func main() {
@@ -28,6 +29,14 @@ func main() {
 		log.Fatalf("db: %v", err)
 	}
 	defer pool.Close()
+
+	skillNames, err := skill.LoadFile(cfg.SkillsFile)
+	if err != nil {
+		log.Fatalf("skills config: %v", err)
+	}
+	if err := skill.Sync(context.Background(), pool, skillNames); err != nil {
+		log.Fatalf("skills sync: %v", err)
+	}
 
 	app := fiber.New(fiber.Config{
 		ErrorHandler: httpx.ErrorHandler,
@@ -55,6 +64,9 @@ func main() {
 	profileH := profile.NewHandler(profile.Deps{Service: profile.NewService(profile.NewRepository(pool))})
 	protected.Get("/me", profileH.Get)
 	protected.Put("/me/contact/:field", profileH.UpdateContact)
+	skillH := skill.NewHandler(skill.NewService(skill.NewRepository(pool), pool))
+	protected.Get("/skills", skillH.List)
+	protected.Put("/me/skills", skillH.Set)
 
 	log.Fatal(app.Listen(":" + cfg.Port))
 }
