@@ -8,10 +8,6 @@ info, profile photo, skills, and a change history. Take-home for Humanica (Full 
 - **Database:** PostgreSQL 16
 - **Deploy:** Vercel (frontend), Render (backend, Docker), Neon (Postgres); CI/CD on GitHub Actions
 
-## Screenshots
-
-<!-- add docs/screenshots/profile.png and history.png -->
-
 ## Run locally
 
 ```bash
@@ -106,8 +102,8 @@ make lint        # go vet, golangci-lint, eslint, tsc
 ```
 
 Backend tests run against a real Postgres (`TEST_DATABASE_URL`, e.g.
-`postgres://portal:portal@localhost:5432/portal_test?sslmode=disable`; compose creates the
-`portal_test` database). They share one database, hence `-p 1`. Covered: validation, history
+`postgres://portal:portal@localhost:5433/portal_test?sslmode=disable`; compose creates the
+`portal_test` database). Compose publishes Postgres on host port 5433 to avoid clashing with a local Postgres on 5432. They share one database, hence `-p 1`. Covered: validation, history
 writing, rollback when saving a photo fails, photo rules, skills sync, login, and the read-only-name guarantee.
 
 ## CI/CD
