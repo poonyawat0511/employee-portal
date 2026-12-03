@@ -46,7 +46,13 @@ export function SkillsPicker({ selected }: { selected: Skill[] }) {
   const toggle = (id: number) =>
     setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
-  const chosen = all.filter((s) => ids.includes(s.id));
+  // Badges come from the options list plus the saved profile skills, so they show
+  // immediately while the options are still loading.
+  const known = new Map<number, Skill>();
+  for (const s of [...selected, ...all]) known.set(s.id, s);
+  const chosen = ids
+    .flatMap((id) => known.get(id) ?? [])
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="space-y-4">

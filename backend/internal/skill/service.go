@@ -77,13 +77,14 @@ func (s *Service) SetEmployeeSkills(ctx context.Context, employeeID string, ids 
 		}
 	}
 
-	old, err := s.repo.ForEmployee(ctx, tx, employeeID)
+	// Compare against everything held, including skills deactivated since (see held).
+	old, err := s.repo.held(ctx, tx, employeeID)
 	if err != nil {
 		return nil, err
 	}
 	oldNames, newNames := names(old), names(chosen)
 	if slices.Equal(oldNames, newNames) {
-		return old, nil
+		return s.repo.ForEmployee(ctx, tx, employeeID)
 	}
 
 	if _, err := tx.Exec(ctx, `DELETE FROM employee_skills WHERE employee_id = $1`, employeeID); err != nil {

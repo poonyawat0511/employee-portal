@@ -46,8 +46,21 @@ func (r *Repository) Active(ctx context.Context) ([]Skill, error) {
 	return scanSkills(rows)
 }
 
-// ForEmployee returns an employee's skills ordered by name (pool or tx).
+// ForEmployee returns an employee's active skills ordered by name (pool or tx).
+// Skills removed from the config are inactive and hidden here.
 func (r *Repository) ForEmployee(ctx context.Context, q Querier, employeeID string) ([]Skill, error) {
+	rows, err := q.Query(ctx,
+		`SELECT s.id, s.name FROM employee_skills es JOIN skills s ON s.id = es.skill_id
+		 WHERE es.employee_id = $1 AND s.active ORDER BY s.name`, employeeID)
+	if err != nil {
+		return nil, err
+	}
+	return scanSkills(rows)
+}
+
+// held returns every skill the employee holds, active or not (tx). Used for history,
+// so dropping an inactive skill on save is recorded as a removal.
+func (r *Repository) held(ctx context.Context, q Querier, employeeID string) ([]Skill, error) {
 	rows, err := q.Query(ctx,
 		`SELECT s.id, s.name FROM employee_skills es JOIN skills s ON s.id = es.skill_id
 		 WHERE es.employee_id = $1 ORDER BY s.name`, employeeID)

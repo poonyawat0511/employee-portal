@@ -54,6 +54,8 @@ Frontend: `BACKEND_URL` (default `http://localhost:8080`) is where `/api/*` is p
 
 To change the skill list, edit `backend/config/skills.yaml` and restart: names are upserted as
 active, names removed from the file are marked inactive (existing employee rows stay valid).
+A removed skill is hidden from profiles and dropped from the employee on their next skills save
+(recorded in history).
 
 ## Architecture and decisions
 

@@ -206,3 +206,34 @@ func TestSetSkills_UnknownEmployee_NotFound(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestSetSkills_DroppedInactiveSkill_HiddenAndRecorded(t *testing.T) {
+	svc, repo, pool, id := setup(t)
+	ctx := context.Background()
+	t.Cleanup(func() { _ = Sync(ctx, pool, testutil.DefaultSkills) })
+
+	both := idsOf(t, repo, "Go", "React")
+	if _, err := svc.SetEmployeeSkills(ctx, id, both); err != nil {
+		t.Fatal(err)
+	}
+	// React is removed from the config: hidden from the profile, still held in the DB.
+	if err := Sync(ctx, pool, []string{"Go"}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.ForEmployee(ctx, pool, id)
+	if err != nil || len(got) != 1 || got[0].Name != "Go" {
+		t.Fatalf("profile skills = %v, %v", got, err)
+	}
+	// Saving only the visible skill succeeds and records the removal of React.
+	if _, err := svc.SetEmployeeSkills(ctx, id, idsOf(t, repo, "Go")); err != nil {
+		t.Fatal(err)
+	}
+	n, o, nw := historyRows(t, pool, id)
+	if n != 2 || o != `["Go", "React"]` || nw != `["Go"]` {
+		t.Fatalf("history n=%d old=%s new=%s", n, o, nw)
+	}
+	var held int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM employee_skills WHERE employee_id=$1`, id).Scan(&held); err != nil || held != 1 {
+		t.Fatalf("held rows = %d, %v", held, err)
+	}
+}
