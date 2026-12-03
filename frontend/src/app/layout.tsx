@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description: "Employee self-service portal",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
