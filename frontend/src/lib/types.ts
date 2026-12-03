@@ -4,7 +4,7 @@ export interface Skill {
 }
 
 export interface Profile {
-  id: number;
+  id: string;
   code: string;
   firstName: string;
   lastName: string;

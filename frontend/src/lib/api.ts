@@ -49,7 +49,7 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const login = (code: string, password: string) =>
-  api<{ id: number }>("/api/auth/login", json("POST", { code, password }));
+  api<{ id: string }>("/api/auth/login", json("POST", { code, password }));
 
 export const logout = () => api<void>("/api/auth/logout", { method: "POST" });
 
