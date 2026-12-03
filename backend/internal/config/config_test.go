@@ -60,4 +60,7 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.Port != "8080" || cfg.SkillsFile != "config/skills.yaml" || cfg.CookieSecure {
 		t.Fatalf("bad defaults: %+v", cfg)
 	}
+	if cfg.CORSOrigin != "http://localhost:3000" {
+		t.Fatalf("CORSOrigin default: %q", cfg.CORSOrigin)
+	}
 }

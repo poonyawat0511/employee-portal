@@ -8,6 +8,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/poonyawat0511/employee-portal/backend/internal/auth"
 	"github.com/poonyawat0511/employee-portal/backend/internal/config"
 	"github.com/poonyawat0511/employee-portal/backend/internal/db"
 	"github.com/poonyawat0511/employee-portal/backend/internal/httpx"
@@ -43,6 +44,11 @@ func main() {
 		}
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
+
+	authH := auth.NewHandler(pool, cfg)
+	api.Post("/auth/login", authH.Login)
+	api.Post("/auth/logout", authH.Logout)
+	// Protected routes (later tasks): api.Use(auth.Middleware(cfg.JWTSecret))
 
 	log.Fatal(app.Listen(":" + cfg.Port))
 }

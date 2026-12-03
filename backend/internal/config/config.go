@@ -21,7 +21,7 @@ func Load() (Config, error) {
 		DatabaseURL:  os.Getenv("DATABASE_URL"),
 		JWTSecret:    os.Getenv("JWT_SECRET"),
 		SkillsFile:   getenv("SKILLS_FILE", "config/skills.yaml"),
-		CORSOrigin:   os.Getenv("CORS_ORIGIN"),
+		CORSOrigin:   getenv("CORS_ORIGIN", "http://localhost:3000"),
 		Port:         getenv("PORT", "8080"),
 		HistoryDays:  7,
 		CookieSecure: os.Getenv("COOKIE_SECURE") == "true",
