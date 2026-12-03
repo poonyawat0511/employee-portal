@@ -12,3 +12,5 @@ out/
 # misc
 .DS_Store
 .superpowers/
+frontend/AGENTS.md
+frontend/CLAUDE.md

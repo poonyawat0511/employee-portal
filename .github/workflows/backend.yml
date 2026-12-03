@@ -36,6 +36,7 @@ jobs:
       - run: go vet ./...
       - uses: golangci/golangci-lint-action@v8
         with:
+          version: v2.15.0
           working-directory: backend
       # -p 1: DB tests share one database, so packages must not run in parallel.
       - run: go test -p 1 -race ./...
