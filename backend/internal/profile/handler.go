@@ -2,7 +2,6 @@ package profile
 
 import (
 	"io"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/poonyawat0511/employee-portal/backend/internal/auth"
@@ -83,8 +82,7 @@ func (h *Handler) GetPhoto(c *fiber.Ctx) error {
 
 // History handles GET /api/me/history: own changes within the display window, newest first.
 func (h *Handler) History(c *fiber.Ctx) error {
-	since := time.Now().Add(-time.Duration(h.historyDays) * 24 * time.Hour)
-	items, err := h.svc.repo.History(c.Context(), auth.EmployeeID(c), since)
+	items, err := h.svc.History(c.Context(), auth.EmployeeID(c), h.historyDays)
 	if err != nil {
 		return httpx.FromAppErr(c, err)
 	}

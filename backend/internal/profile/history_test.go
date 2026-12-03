@@ -24,7 +24,7 @@ func TestHistory_ExcludesOlderThanWindow(t *testing.T) {
 	insertChange(t, svc, id, "email", 24*time.Hour)
 	insertChange(t, svc, id, "address", time.Hour)
 
-	got, err := svc.repo.History(context.Background(), id, time.Now().Add(-7*24*time.Hour))
+	got, err := svc.History(context.Background(), id, 7)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestHistory_OnlyOwnEmployee(t *testing.T) {
 	insertChange(t, svc, id, "phone", time.Hour)
 	insertChange(t, svc, other, "email", time.Hour)
 
-	got, err := svc.repo.History(context.Background(), id, time.Now().Add(-7*24*time.Hour))
+	got, err := svc.History(context.Background(), id, 7)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,5 +89,20 @@ func TestHandler_History_CamelCaseKeys(t *testing.T) {
 		if _, ok := m.Items[0][k]; !ok {
 			t.Fatalf("missing key %s in %v", k, m.Items[0])
 		}
+	}
+}
+
+func TestService_History_WindowInDays(t *testing.T) {
+	svc, _, id := setup(t)
+	insertChange(t, svc, id, "phone", 8*24*time.Hour)
+	insertChange(t, svc, id, "email", 24*time.Hour)
+
+	got, err := svc.History(context.Background(), id, 7)
+	if err != nil || len(got) != 1 || got[0].Field != "email" {
+		t.Fatalf("days=7: %+v, %v", got, err)
+	}
+	got, err = svc.History(context.Background(), id, 10)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("days=10: %+v, %v", got, err)
 	}
 }

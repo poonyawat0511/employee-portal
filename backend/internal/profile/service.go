@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/poonyawat0511/employee-portal/backend/internal/apperr"
@@ -95,4 +96,10 @@ func (s *Service) UpdatePhoto(ctx context.Context, employeeID string, data []byt
 // Photo returns the stored photo bytes and mime type.
 func (s *Service) Photo(ctx context.Context, employeeID string) ([]byte, string, error) {
 	return s.photos.Load(ctx, employeeID)
+}
+
+// History returns the employee's changes from the last `days` days, newest first.
+func (s *Service) History(ctx context.Context, employeeID string, days int) ([]Change, error) {
+	since := time.Now().Add(-time.Duration(days) * 24 * time.Hour)
+	return s.repo.History(ctx, employeeID, since)
 }
