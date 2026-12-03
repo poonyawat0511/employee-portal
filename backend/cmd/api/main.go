@@ -40,7 +40,9 @@ func main() {
 
 	app := fiber.New(fiber.Config{
 		ErrorHandler: httpx.ErrorHandler,
-		BodyLimit:    3 * 1024 * 1024,
+		// Photo limit plus 1 MB headroom for multipart overhead, so a photo of
+		// exactly MaxPhotoSize reaches the service's own size check.
+		BodyLimit: profile.MaxPhotoSize + 1<<20,
 	})
 	app.Use(logger.New(), recover.New(), cors.New(cors.Config{
 		AllowOrigins:     cfg.CORSOrigin,
