@@ -63,6 +63,35 @@ A removed skill is hidden from profiles and dropped from the employee on their n
 
 ## Architecture and decisions
 
+### Backend layout
+
+One module per feature; each module has the same layers.
+
+```
+backend/
+  cmd/api/main.go        # load config, migrate, sync skills, start Fiber
+  config/                # env config, DB connect + embedded migrations, skills.yaml
+  middleware/auth.go     # JWT cookie check, sets the employee id
+  routes/routes.go       # builds repos -> services -> controllers, mounts every module
+  modules/
+    auth/      controller/ service/ repo/ routes/          POST /auth/login, /auth/logout
+    employee/  controller/ service/ repo/ model/ routes/   GET /me, PUT /me/contact/:field
+    photo/     controller/ service/ repo/ routes/          PUT /me/photo, GET /employees/:id/photo
+    skill/     controller/ service/ repo/ model/ routes/   GET /skills, PUT /me/skills
+    history/   controller/ service/ repo/ model/ routes/   GET /me/history
+  pkg/                   # apperr, httpx (error envelope), dbx (tx helper), token (JWT), testutil
+```
+
+- `controller` parses the request and writes the response; `service` holds the rules and opens
+  transactions; `repo` is SQL only; `model` is the JSON shape.
+- Dependencies are passed through constructors (no global DB), so tests build a module against the
+  test database and `PhotoStore` can be swapped.
+- Modules call each other only through repos/services, one way: `employee`, `photo` and `skill`
+  write history through `history/repo` inside their own transaction; `photo` returns the updated
+  profile through `employee/service`.
+
+### Decisions
+
 - **Postgres over MongoDB.** The data is relational (employees, skills, history), skills need
   referential integrity against the configured list, and "update + write history" must be atomic.
   Postgres gives FKs and transactions out of the box.
