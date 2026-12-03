@@ -20,6 +20,8 @@ func newApp(t *testing.T) (*fiber.App, *http.Cookie) {
 	api := app.Group("/api", auth.Middleware("secret"))
 	api.Get("/me", h.Get)
 	api.Put("/me/contact/:field", h.UpdateContact)
+	api.Put("/me/photo", h.UpdatePhoto)
+	api.Get("/employees/:id/photo", h.GetPhoto)
 	tok, _ := auth.Issue("secret", id, time.Hour)
 	return app, &http.Cookie{Name: "token", Value: tok}
 }
@@ -76,5 +78,12 @@ func TestHandler_NoCookie_401(t *testing.T) {
 	resp, _ := app.Test(httptest.NewRequest("GET", "/api/me", nil))
 	if resp.StatusCode != 401 {
 		t.Fatalf("status %d", resp.StatusCode)
+	}
+}
+
+func jsonDecode(t *testing.T, r *http.Response, v any) {
+	t.Helper()
+	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+		t.Fatal(err)
 	}
 }

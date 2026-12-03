@@ -17,7 +17,7 @@ func setup(t *testing.T) (*Service, *pgxpool.Pool, string) {
 	if err := pool.QueryRow(context.Background(), `SELECT id FROM employees WHERE code='EMP001'`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	return NewService(NewRepository(pool)), pool, id
+	return NewService(NewRepository(pool), NewPGPhotoStore(pool)), pool, id
 }
 
 func countHistory(t *testing.T, pool *pgxpool.Pool, id string) int {

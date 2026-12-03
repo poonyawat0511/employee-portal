@@ -61,9 +61,11 @@ func main() {
 
 	// Protected routes
 	protected := api.Group("", auth.Middleware(cfg.JWTSecret))
-	profileH := profile.NewHandler(profile.Deps{Service: profile.NewService(profile.NewRepository(pool))})
+	profileH := profile.NewHandler(profile.Deps{Service: profile.NewService(profile.NewRepository(pool), profile.NewPGPhotoStore(pool))})
 	protected.Get("/me", profileH.Get)
 	protected.Put("/me/contact/:field", profileH.UpdateContact)
+	protected.Put("/me/photo", profileH.UpdatePhoto)
+	protected.Get("/employees/:id/photo", profileH.GetPhoto)
 	skillH := skill.NewHandler(skill.NewService(skill.NewRepository(pool), pool))
 	protected.Get("/skills", skillH.List)
 	protected.Put("/me/skills", skillH.Set)
