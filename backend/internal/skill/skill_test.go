@@ -171,3 +171,38 @@ func TestSetSkills_Unchanged_NoHistory(t *testing.T) {
 		t.Fatalf("history rows = %d, want 1", n)
 	}
 }
+
+// Names containing spaces must not make distinct sets compare equal.
+func TestSetSkills_NamesWithSpaces_NotConfused(t *testing.T) {
+	svc, _, pool, id := setup(t)
+	ctx := context.Background()
+	var ids []int
+	for _, n := range []string{"Bar Foo", "Foo", "Bar"} {
+		var sid int
+		if err := pool.QueryRow(ctx, `INSERT INTO skills (name, active) VALUES ($1, true) ON CONFLICT (name) DO UPDATE SET active=true RETURNING id`, n).Scan(&sid); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, sid)
+	}
+	if _, err := svc.SetEmployeeSkills(ctx, id, ids[:1]); err != nil { // ["Bar Foo"]
+		t.Fatal(err)
+	}
+	got, err := svc.SetEmployeeSkills(ctx, id, ids[1:]) // ["Foo","Bar"]
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("skills %v", got)
+	}
+	if n, _, _ := historyRows(t, pool, id); n != 2 {
+		t.Fatalf("history rows = %d, want 2", n)
+	}
+}
+
+func TestSetSkills_UnknownEmployee_NotFound(t *testing.T) {
+	svc, _, _, _ := setup(t)
+	_, err := svc.SetEmployeeSkills(context.Background(), "00000000-0000-0000-0000-000000000000", []int{})
+	if !errors.Is(err, apperr.ErrNotFound) {
+		t.Fatalf("got %v", err)
+	}
+}

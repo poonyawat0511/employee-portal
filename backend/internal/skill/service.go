@@ -2,9 +2,12 @@ package skill
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"sort"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/poonyawat0511/employee-portal/backend/internal/apperr"
 	"github.com/poonyawat0511/employee-portal/backend/internal/history"
@@ -49,6 +52,16 @@ func (s *Service) SetEmployeeSkills(ctx context.Context, employeeID string, ids 
 	}
 	defer tx.Rollback(ctx)
 
+	// Lock the employee row so concurrent PUTs serialize.
+	var lockedID string
+	err = tx.QueryRow(ctx, `SELECT id FROM employees WHERE id = $1 FOR UPDATE`, employeeID).Scan(&lockedID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("%w: employee not found", apperr.ErrNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+
 	// Validate: every id must be an active skill.
 	var chosen []Skill
 	if len(want) > 0 {
@@ -69,7 +82,7 @@ func (s *Service) SetEmployeeSkills(ctx context.Context, employeeID string, ids 
 		return nil, err
 	}
 	oldNames, newNames := names(old), names(chosen)
-	if fmt.Sprint(oldNames) == fmt.Sprint(newNames) {
+	if slices.Equal(oldNames, newNames) {
 		return old, nil
 	}
 
