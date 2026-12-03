@@ -60,7 +60,7 @@ export default function LoginPage() {
           <CardDescription>Sign in with your employee code.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
             <FieldGroup>
               <Field data-invalid={!!errors.code}>
                 <FieldLabel htmlFor="code">Employee code</FieldLabel>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { History, LogOut, User } from "lucide-react";
 
@@ -16,11 +17,13 @@ const links = [
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const onLogout = async () => {
     try {
       await logout();
     } finally {
+      queryClient.clear();
       router.replace("/login");
     }
   };
