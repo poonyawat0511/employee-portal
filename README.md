@@ -8,6 +8,16 @@ info, profile photo, skills, and a change history. Take-home for Humanica (Full 
 - **Database:** PostgreSQL 16
 - **Deploy:** Vercel (frontend), Render (backend, Docker), Neon (Postgres); CI/CD on GitHub Actions
 
+## Live
+
+| | URL |
+|---|---|
+| App | https://portal.poonyawat-develop.site |
+| API | https://api.poonyawat-develop.site (health: `/api/health`) |
+
+Sign in with a [demo account](#demo-accounts). The backend runs on Render's free tier and sleeps
+when idle, so the first request can take 30-60 s.
+
 ## Run locally
 
 ```bash
@@ -109,7 +119,7 @@ writing, rollback when saving a photo fails, photo rules, skills sync, login, an
 ### API smoke test (Postman / Newman)
 
 `docs/postman/` has a Postman collection (22 requests with assertions, happy paths and error
-cases) plus a local environment. Import both into Postman, set the working directory to
+cases) plus two environments: `local` (:8080) and `production` (the live API). Import them into Postman, set the working directory to
 `docs/postman` for the photo uploads, and run it top to bottom. Or from the CLI, with the
 backend running on :8080:
 
@@ -119,7 +129,8 @@ npx newman run employee-portal.postman_collection.json \
   -e employee-portal.local.postman_environment.json --working-dir .
 ```
 
-It changes EMP001's demo data.
+Use `-e employee-portal.production.postman_environment.json` to run it against the live API.
+It changes EMP001's demo data in whichever environment it targets.
 
 ## CI/CD
 
@@ -166,7 +177,10 @@ Render deploy. Open the Vercel URL and run the walkthrough below. (Render free t
 idle: the first request can take ~30-60 s.)
 
 Tips:
-- Before a demo, wake the backend by opening `<render-url>/api/health`.
+- Before a demo, wake the backend by opening https://api.poonyawat-develop.site/api/health.
+- Custom domains: `portal.` (Vercel) and `api.` (Render) are CNAME records in Cloudflare, set to
+  **DNS only** so Vercel and Render can issue TLS certificates. Vercel's `BACKEND_URL` is
+  `https://api.poonyawat-develop.site`.
 - Vercel deploys do not wait for GitHub CI unless "wait for checks" is enabled for the project.
 
 ## Live demo walkthrough
