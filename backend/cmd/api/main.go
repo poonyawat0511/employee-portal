@@ -1,0 +1,48 @@
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/poonyawat0511/employee-portal/backend/internal/config"
+	"github.com/poonyawat0511/employee-portal/backend/internal/db"
+	"github.com/poonyawat0511/employee-portal/backend/internal/httpx"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := db.Migrate(cfg.DatabaseURL); err != nil {
+		log.Fatalf("migrate: %v", err)
+	}
+	pool, err := db.Connect(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("db: %v", err)
+	}
+	defer pool.Close()
+
+	app := fiber.New(fiber.Config{
+		ErrorHandler: httpx.ErrorHandler,
+		BodyLimit:    3 * 1024 * 1024,
+	})
+	app.Use(logger.New(), recover.New(), cors.New(cors.Config{
+		AllowOrigins:     cfg.CORSOrigin,
+		AllowCredentials: true,
+	}))
+
+	api := app.Group("/api")
+	api.Get("/health", func(c *fiber.Ctx) error {
+		if err := pool.Ping(c.Context()); err != nil {
+			return httpx.Error(c, fiber.StatusServiceUnavailable, "unavailable", "database unreachable")
+		}
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	log.Fatal(app.Listen(":" + cfg.Port))
+}

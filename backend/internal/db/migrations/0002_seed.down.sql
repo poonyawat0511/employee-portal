@@ -1,0 +1,1 @@
+DELETE FROM employees WHERE code IN ('EMP001', 'EMP002', 'EMP003');

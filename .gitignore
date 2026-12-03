@@ -1,0 +1,14 @@
+# Go
+backend/tmp/
+*.test
+*.out
+# Node / Next
+node_modules/
+.next/
+out/
+# env
+.env
+.env.local
+# misc
+.DS_Store
+.superpowers/
