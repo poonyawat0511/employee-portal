@@ -53,8 +53,16 @@ Login uses the employee **code**, not email, because the contact email is editab
 | `CORS_ORIGIN` | `http://localhost:3000` | Allowed browser origin |
 | `PORT` | `8080` | Listen port |
 | `COOKIE_SECURE` | `false` | Set `true` in production (HTTPS) |
+| `MAX_PHOTO_MB` | `2` | Largest photo upload, whole MB (also sizes the request body limit) |
 
-Frontend: `BACKEND_URL` (default `http://localhost:8080`) is where `/api/*` is proxied to.
+Frontend env:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `BACKEND_URL` | `http://localhost:8080` | Where `/api/*` is proxied to |
+| `NEXT_PUBLIC_MAX_PHOTO_MB` | `2` | Client-side photo size check; keep equal to the backend's `MAX_PHOTO_MB`. Inlined at build time, so redeploy after changing |
+
+Other fixed values (app name, routes, accepted photo types) live in `frontend/src/lib/constants.ts`.
 
 To change the skill list, edit `backend/config/skills.yaml` and restart: names are upserted as
 active, names removed from the file are marked inactive (existing employee rows stay valid).
@@ -97,7 +105,7 @@ backend/
   Postgres gives FKs and transactions out of the box.
 - **pgx + hand-written SQL** over GORM/sqlc: no hidden behavior, easy to read and debug live, no
   codegen step.
-- **Photos in `bytea` behind a `PhotoStore` interface.** Max 2 MB, jpeg/png/webp (content-sniffed,
+- **Photos in `bytea` behind a `PhotoStore` interface.** Max `MAX_PHOTO_MB` (default 2 MB), jpeg/png/webp (content-sniffed,
   not trusting the extension). No extra infra and survives Render redeploys; swapping to S3/R2
   means implementing the interface.
 - **Code-based login, JWT in an httpOnly cookie** (24h). Real multi-employee login with three
@@ -127,7 +135,7 @@ All under `/api`, JSON, cookie auth except login and health. Errors: `{error: {c
 | POST | `/auth/logout` | clears cookie |
 | GET | `/me` | profile with skills and `photoUrl` |
 | PUT | `/me/contact/:field` | `field` is `phone`, `email` or `address`; body `{value}` |
-| PUT | `/me/photo` | multipart `photo`, max 2 MB, jpeg/png/webp |
+| PUT | `/me/photo` | multipart `photo`, max `MAX_PHOTO_MB` (2 MB), jpeg/png/webp |
 | GET | `/employees/:id/photo` | image bytes, 404 if none |
 | GET | `/skills` | active skill options |
 | PUT | `/me/skills` | `{skillIds: number[]}` |

@@ -10,9 +10,7 @@ import type { Profile } from "@/lib/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-
-const MAX_BYTES = 2 * 1024 * 1024;
-const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPES_LABEL } from "@/lib/constants";
 
 export function PhotoUploader({ profile }: { profile: Profile }) {
   const queryClient = useQueryClient();
@@ -47,12 +45,12 @@ export function PhotoUploader({ profile }: { profile: Profile }) {
     const file = e.target.files?.[0];
     e.target.value = ""; // allow re-picking the same file
     if (!file) return;
-    if (!ALLOWED.includes(file.type)) {
-      toast.error("Photo must be a JPEG, PNG or WebP image");
+    if (!PHOTO_TYPES.includes(file.type)) {
+      toast.error(`Photo must be a ${PHOTO_TYPES_LABEL} image`);
       return;
     }
-    if (file.size > MAX_BYTES) {
-      toast.error("Photo must be 2 MB or smaller");
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast.error(`Photo must be ${MAX_PHOTO_MB} MB or smaller`);
       return;
     }
     setPreview(URL.createObjectURL(file));
@@ -83,7 +81,7 @@ export function PhotoUploader({ profile }: { profile: Profile }) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={PHOTO_TYPES.join(",")}
         className="hidden"
         onChange={onPick}
       />
@@ -96,7 +94,9 @@ export function PhotoUploader({ profile }: { profile: Profile }) {
         <Camera />
         Change photo
       </Button>
-      <p className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 2 MB</p>
+      <p className="text-xs text-muted-foreground">
+        {PHOTO_TYPES_LABEL}, up to {MAX_PHOTO_MB} MB
+      </p>
       <ConfirmDialog
         open={pendingFile !== null}
         onOpenChange={(open) => !open && cancel()}

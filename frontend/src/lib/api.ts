@@ -1,4 +1,5 @@
 import type { History, Profile, Skill } from "./types";
+import { ROUTES } from "./constants";
 
 export class ApiError extends Error {
   status: number;
@@ -19,10 +20,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     if (
       res.status === 401 &&
       typeof window !== "undefined" &&
-      !window.location.pathname.startsWith("/login")
+      !window.location.pathname.startsWith(ROUTES.login)
     ) {
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = "/login";
+      window.location.href = ROUTES.login;
     }
     let code = "unknown_error";
     let message = res.statusText || "Request failed";
