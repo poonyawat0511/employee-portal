@@ -45,7 +45,7 @@ func Setup(app *fiber.App, pool *pgxpool.Pool, cfg config.Config) {
 	// Services
 	employeeSvc := employeeservice.NewEmployeeService(pool, employees, skills, history)
 	skillSvc := skillservice.NewSkillService(pool, skills, employees, history)
-	photoSvc := photoservice.NewPhotoService(pool, photos, employees, employeeSvc, history)
+	photoSvc := photoservice.NewPhotoService(pool, photos, employees, employeeSvc, history, cfg.MaxPhotoBytes)
 	historySvc := historyservice.NewHistoryService(history)
 	authSvc := authservice.NewAuthService(authrepo.NewAuthRepo(pool), cfg.JWTSecret)
 

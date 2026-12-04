@@ -17,8 +17,8 @@ import (
 	"github.com/poonyawat0511/employee-portal/backend/pkg/dbx"
 )
 
-// MaxPhotoSize is the largest accepted photo (2 MB).
-const MaxPhotoSize = 2 * 1024 * 1024
+// DefaultMaxPhotoSize is the photo limit when MAX_PHOTO_MB is not set (2 MB).
+const DefaultMaxPhotoSize = 2 << 20
 
 var allowedPhotoTypes = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
 
@@ -28,18 +28,23 @@ type PhotoService struct {
 	employees *employeerepo.EmployeeRepo
 	profiles  *employeeservice.EmployeeService // returns the updated profile
 	history   *historyrepo.HistoryRepo
+	maxBytes  int // largest accepted photo
 }
 
 func NewPhotoService(pool *pgxpool.Pool, photos repo.PhotoStore, employees *employeerepo.EmployeeRepo,
-	profiles *employeeservice.EmployeeService, history *historyrepo.HistoryRepo) *PhotoService {
-	return &PhotoService{pool: pool, photos: photos, employees: employees, profiles: profiles, history: history}
+	profiles *employeeservice.EmployeeService, history *historyrepo.HistoryRepo, maxBytes int) *PhotoService {
+	return &PhotoService{pool: pool, photos: photos, employees: employees, profiles: profiles, history: history,
+		maxBytes: maxBytes}
 }
+
+// MaxBytes is the largest accepted photo size in bytes.
+func (s *PhotoService) MaxBytes() int { return s.maxBytes }
 
 // Update validates size and sniffed type (never the client's), then saves the photo,
 // writes history and bumps updated_at in one transaction. History never stores the bytes.
 func (s *PhotoService) Update(ctx context.Context, employeeID string, data []byte) (employeemodel.Profile, error) {
-	if len(data) > MaxPhotoSize {
-		return employeemodel.Profile{}, fmt.Errorf("%w: photo must be at most 2 MB", apperr.ErrTooLarge)
+	if len(data) > s.maxBytes {
+		return employeemodel.Profile{}, fmt.Errorf("%w: photo must be at most %d MB", apperr.ErrTooLarge, s.maxBytes>>20)
 	}
 	mime := http.DetectContentType(data)
 	if !allowedPhotoTypes[mime] {

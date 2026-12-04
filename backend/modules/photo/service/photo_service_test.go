@@ -31,7 +31,7 @@ func newService(pool *pgxpool.Pool, store repo.PhotoStore) *service.PhotoService
 	employees := employeerepo.NewEmployeeRepo(pool)
 	history := historyrepo.NewHistoryRepo(pool)
 	profiles := employeeservice.NewEmployeeService(pool, employees, skillrepo.NewSkillRepo(pool), history)
-	return service.NewPhotoService(pool, store, employees, profiles, history)
+	return service.NewPhotoService(pool, store, employees, profiles, history, service.DefaultMaxPhotoSize)
 }
 
 func setup(t *testing.T) (*service.PhotoService, *pgxpool.Pool, string) {
@@ -91,7 +91,7 @@ func TestUpdatePhoto_WebP_Accepted(t *testing.T) {
 
 func TestUpdatePhoto_TooLarge(t *testing.T) {
 	svc, pool, id := setup(t)
-	data := append(append([]byte{}, pngHeader...), make([]byte, service.MaxPhotoSize+1-len(pngHeader))...)
+	data := append(append([]byte{}, pngHeader...), make([]byte, service.DefaultMaxPhotoSize+1-len(pngHeader))...)
 	_, err := svc.Update(context.Background(), id, data)
 	if !errors.Is(err, apperr.ErrTooLarge) {
 		t.Fatalf("got %v", err)
@@ -103,7 +103,7 @@ func TestUpdatePhoto_TooLarge(t *testing.T) {
 
 func TestUpdatePhoto_ExactlyMaxSize_OK(t *testing.T) {
 	svc, _, id := setup(t)
-	data := append(append([]byte{}, pngHeader...), make([]byte, service.MaxPhotoSize-len(pngHeader))...)
+	data := append(append([]byte{}, pngHeader...), make([]byte, service.DefaultMaxPhotoSize-len(pngHeader))...)
 	if _, err := svc.Update(context.Background(), id, data); err != nil {
 		t.Fatal(err)
 	}
