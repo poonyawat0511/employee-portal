@@ -64,3 +64,25 @@ func TestLoad_Defaults(t *testing.T) {
 		t.Fatalf("CORSOrigin default: %q", cfg.CORSOrigin)
 	}
 }
+
+func TestLoad_MaxPhotoMB(t *testing.T) {
+	cases := []struct {
+		val  string
+		want int
+	}{
+		{"", 2 << 20}, {"0", 2 << 20}, {"-1", 2 << 20}, {"abc", 2 << 20}, {"5", 5 << 20},
+	}
+	for _, tc := range cases {
+		t.Run(tc.val, func(t *testing.T) {
+			setRequired(t)
+			t.Setenv("MAX_PHOTO_MB", tc.val)
+			cfg, err := Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.MaxPhotoBytes != tc.want {
+				t.Fatalf("got %d want %d", cfg.MaxPhotoBytes, tc.want)
+			}
+		})
+	}
+}

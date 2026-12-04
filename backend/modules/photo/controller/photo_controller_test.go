@@ -29,7 +29,7 @@ func newApp(t *testing.T) (*fiber.App, *http.Cookie) {
 	employees := employeerepo.NewEmployeeRepo(pool)
 	history := historyrepo.NewHistoryRepo(pool)
 	profiles := employeeservice.NewEmployeeService(pool, employees, skillrepo.NewSkillRepo(pool), history)
-	svc := service.NewPhotoService(pool, repo.NewPGPhotoStore(pool), employees, profiles, history)
+	svc := service.NewPhotoService(pool, repo.NewPGPhotoStore(pool), employees, profiles, history, service.DefaultMaxPhotoSize)
 
 	app, api, ck := testutil.AuthedApp(t, testutil.EmployeeID(t, pool, "EMP001"))
 	routes.Register(api, controller.NewPhotoController(svc))
@@ -102,7 +102,7 @@ func TestHandler_Photo_UploadAndServe(t *testing.T) {
 
 func TestHandler_Photo_ErrorCodes(t *testing.T) {
 	app, ck := newApp(t)
-	big := append(append([]byte{}, pngHeader...), make([]byte, service.MaxPhotoSize+1)...)
+	big := append(append([]byte{}, pngHeader...), make([]byte, service.DefaultMaxPhotoSize+1)...)
 	if r := upload(t, app, ck, big); r.StatusCode != 413 {
 		t.Fatalf("big %d", r.StatusCode)
 	}

@@ -28,7 +28,7 @@ func (h *PhotoController) Upload(c *fiber.Ctx) error {
 	}
 	defer func() { _ = f.Close() }()
 	// Read one byte past the limit so the service can reject oversize files.
-	data, err := io.ReadAll(io.LimitReader(f, service.MaxPhotoSize+1))
+	data, err := io.ReadAll(io.LimitReader(f, int64(h.svc.MaxBytes())+1))
 	if err != nil {
 		return err
 	}

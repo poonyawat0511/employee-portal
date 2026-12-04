@@ -9,7 +9,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/poonyawat0511/employee-portal/backend/config"
-	photoservice "github.com/poonyawat0511/employee-portal/backend/modules/photo/service"
 	skillrepo "github.com/poonyawat0511/employee-portal/backend/modules/skill/repo"
 	skillservice "github.com/poonyawat0511/employee-portal/backend/modules/skill/service"
 	"github.com/poonyawat0511/employee-portal/backend/pkg/httpx"
@@ -42,8 +41,8 @@ func main() {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: httpx.ErrorHandler,
 		// Photo limit plus 1 MB headroom for multipart overhead, so a photo of
-		// exactly MaxPhotoSize reaches the service's own size check.
-		BodyLimit: photoservice.MaxPhotoSize + 1<<20,
+		// exactly MAX_PHOTO_MB reaches the service's own size check.
+		BodyLimit: cfg.MaxPhotoBytes + 1<<20,
 	})
 	app.Use(logger.New(), recover.New(), cors.New(cors.Config{
 		AllowOrigins:     cfg.CORSOrigin,

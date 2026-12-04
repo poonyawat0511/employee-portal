@@ -10,10 +10,11 @@ import { logout } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { APP_NAME, ROUTES } from "@/lib/constants";
 
 const links = [
-  { href: "/profile", label: "Profile", icon: User },
-  { href: "/history", label: "History", icon: History },
+  { href: ROUTES.profile, label: "Profile", icon: User },
+  { href: ROUTES.history, label: "History", icon: History },
 ];
 
 export function AppHeader() {
@@ -29,14 +30,14 @@ export function AppHeader() {
       await logout();
     } finally {
       queryClient.clear();
-      router.replace("/login");
+      router.replace(ROUTES.login);
     }
   };
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-4xl items-center gap-6 px-4">
-        <span className="font-semibold tracking-tight">Employee Portal</span>
+        <span className="font-semibold tracking-tight">{APP_NAME}</span>
         <nav className="flex flex-1 items-center gap-1">
           {links.map(({ href, label, icon: Icon }) => (
             <Link
